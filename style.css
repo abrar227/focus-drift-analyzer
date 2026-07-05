@@ -1,0 +1,26 @@
+body {
+  background: #0F172A;
+  color: #E2E8F0;
+  font-family: Arial;
+  text-align: center;
+  margin-top: 100px;
+}
+
+#timer {
+  font-size: 60px;
+  margin: 20px;
+}
+
+button {
+  background: #3B82F6;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  margin: 5px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #2563EB;
+}
