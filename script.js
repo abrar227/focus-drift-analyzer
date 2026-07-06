@@ -1,36 +1,137 @@
-let seconds = 0;
-let interval = null;
+let isFocused = true;
+let startTime = 0;
+let totalFocusTime = 0;
+let totalDistractionTime = 0;
+let timerInterval = null;
+let running = false;
 
-const timer = document.getElementById("timer");
-const startBtn = document.getElementById("start");
-const pauseBtn = document.getElementById("pause");
-const resetBtn = document.getElementById("reset");
-
-function updateDisplay() {
-  let hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
-  let mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
-  let secs = String(seconds % 60).padStart(2, '0');
-  timer.innerText = `${hrs}:${mins}:${secs}`;
+// Format time (hh:mm:ss)
+function formatTime(ms) {
+  let totalSeconds = Math.floor(ms / 1000);
+  let h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+  let m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  let s = String(totalSeconds % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
 }
 
-startBtn.addEventListener("click", () => {
-  if (interval) return;
-  interval = setInterval(() => {
-    seconds++;
-    updateDisplay();
-  }, 1000);
+// Update UI
+function updateUI() {
+  let now = Date.now();
+
+  let focus = totalFocusTime;
+  let distraction = totalDistractionTime;
+
+  if (isFocused) {
+    focus += now - startTime;
+  } else {
+    distraction += now - startTime;
+  }
+
+  // Update main timer (focus time)
+  document.getElementById("timer").innerText = formatTime(focus);
+
+  // Convert to seconds
+  let focusSec = Math.floor(focus / 1000);
+  let distractionSec = Math.floor(distraction / 1000);
+
+  document.getElementById("focus").innerText = focusSec;
+  document.getElementById("distraction").innerText = distractionSec;
+
+  // Focus Score %
+  let total = focus + distraction;
+  let score = total === 0 ? 0 : Math.round((focus / total) * 100);
+
+  document.getElementById("score").innerText = score;
+}
+
+// Start
+function startSession() {
+  if (running) return;
+
+  // 🔥 RESET for new session
+  totalFocusTime = 0;
+  totalDistractionTime = 0;
+
+  running = true;
+  isFocused = true;
+  startTime = Date.now();
+
+  timerInterval = setInterval(updateUI, 1000);
+}
+// Pause
+function pauseSession() {
+  if (!running) return;
+
+  clearInterval(timerInterval);
+  running = false;
+
+  let now = Date.now();
+
+  if (isFocused) {
+    totalFocusTime += now - startTime;
+  } else {
+    totalDistractionTime += now - startTime;
+  }
+}
+
+// Reset
+function resetSession() {
+  clearInterval(timerInterval);
+  running = false;
+
+  totalFocusTime = 0;
+  totalDistractionTime = 0;
+  startTime = 0;
+
+  document.getElementById("timer").innerText = "00:00:00";
+}
+
+// Tab switch detection (kept from your logic)
+document.addEventListener("visibilitychange", () => {
+  if (!running) return;
+
+  let now = Date.now();
+
+  if (document.hidden) {
+    if (isFocused) {
+      totalFocusTime += now - startTime;
+      startTime = now;
+      isFocused = false;
+    }
+  } else {
+    if (!isFocused) {
+      totalDistractionTime += now - startTime;
+      startTime = now;
+      isFocused = true;
+    }
+  }
 });
 
-pauseBtn.addEventListener("click", () => {
-  clearInterval(interval);
-  interval = null;
-});
+function saveSession() {
+  let now = Date.now();
 
-resetBtn.addEventListener("click", () => {
-  clearInterval(interval);
-  interval = null;
-  seconds = 0;
-  updateDisplay();
-});
+  let focus = totalFocusTime;
+  let distraction = totalDistractionTime;
 
-updateDisplay();
+  if (isFocused) {
+    focus += now - startTime;
+  } else {
+    distraction += now - startTime;
+  }
+
+  let session = {
+    date: new Date().toLocaleString(),
+    focus: Math.floor(focus / 1000),
+    distraction: Math.floor(distraction / 1000)
+  };
+
+  let sessions = JSON.parse(localStorage.getItem("sessions")) || [];
+  sessions.push(session);
+
+  localStorage.setItem("sessions", JSON.stringify(sessions));
+}
+
+// Button connections
+document.getElementById("start").onclick = startSession;
+document.getElementById("pause").onclick = pauseSession;
+document.getElementById("reset").onclick = resetSession;
