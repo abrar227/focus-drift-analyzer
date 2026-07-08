@@ -27,17 +27,17 @@ function updateUI() {
     distraction += now - startTime;
   }
 
-  // Update main timer (focus time)
+  // Main timer
   document.getElementById("timer").innerText = formatTime(focus);
 
-  // Convert to seconds
+  // Seconds
   let focusSec = Math.floor(focus / 1000);
   let distractionSec = Math.floor(distraction / 1000);
 
   document.getElementById("focus").innerText = focusSec;
   document.getElementById("distraction").innerText = distractionSec;
 
-  // Focus Score %
+  // Score %
   let total = focus + distraction;
   let score = total === 0 ? 0 : Math.round((focus / total) * 100);
 
@@ -48,7 +48,6 @@ function updateUI() {
 function startSession() {
   if (running) return;
 
-  // 🔥 RESET for new session
   totalFocusTime = 0;
   totalDistractionTime = 0;
 
@@ -58,6 +57,7 @@ function startSession() {
 
   timerInterval = setInterval(updateUI, 1000);
 }
+
 // Pause
 function pauseSession() {
   if (!running) return;
@@ -84,9 +84,12 @@ function resetSession() {
   startTime = 0;
 
   document.getElementById("timer").innerText = "00:00:00";
+  document.getElementById("focus").innerText = "0";
+  document.getElementById("distraction").innerText = "0";
+  document.getElementById("score").innerText = "0";
 }
 
-// Tab switch detection (kept from your logic)
+// Tab switch detection
 document.addEventListener("visibilitychange", () => {
   if (!running) return;
 
@@ -107,6 +110,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+// Save session
 function saveSession() {
   let now = Date.now();
 
@@ -131,7 +135,52 @@ function saveSession() {
   localStorage.setItem("sessions", JSON.stringify(sessions));
 }
 
+// Load history
+function loadHistory() {
+  let sessions = JSON.parse(localStorage.getItem("sessions")) || [];
+  let historyList = document.getElementById("history");
+
+  historyList.innerHTML = "";
+
+  sessions.forEach((s, index) => {
+    let li = document.createElement("li");
+
+    li.innerHTML = `
+      ${index + 1}. ${s.date} | Focus: ${s.focus}s | Distraction: ${s.distraction}s
+      <button onclick="deleteSession(${index})">❌</button>
+    `;
+
+    historyList.appendChild(li);
+  });
+}
+function deleteSession(index) {
+  let sessions = JSON.parse(localStorage.getItem("sessions")) || [];
+
+  sessions.splice(index, 1); // remove that session
+
+  localStorage.setItem("sessions", JSON.stringify(sessions));
+
+  loadHistory(); // refresh UI
+}
+function clearHistory() {
+  localStorage.removeItem("sessions"); // delete all saved sessions
+
+  document.getElementById("history").innerHTML = ""; // clear UI
+
+  alert("History cleared!");
+}
 // Button connections
 document.getElementById("start").onclick = startSession;
 document.getElementById("pause").onclick = pauseSession;
 document.getElementById("reset").onclick = resetSession;
+
+let saveBtn = document.getElementById("save");
+if (saveBtn) {
+  saveBtn.onclick = () => {
+    saveSession();
+    loadHistory();
+  };
+}
+
+// Load history on page load
+window.onload = loadHistory;
